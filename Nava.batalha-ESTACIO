@@ -1,0 +1,222 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+// Tamanho do tabuleiro
+#define LINHAS 10
+#define COLUNAS 10
+
+// Símbolos do tabuleiro
+#define AGUA '~'
+#define NAVIO 'N'
+#define ACERTO 'X'
+#define ERRO 'o'
+
+// Tabuleiro
+char tabuleiro[LINHAS][COLUNAS];
+
+// Contadores
+int naviosAfundados = 0;
+int totalPecasNavios = 0;
+
+// Estrutura para representar um navio
+typedef struct {
+    char *nome;
+    int tamanho;
+    int quantidade;
+} Navio;
+
+// Frota
+Navio navios[] = {
+    {"Porta-Avioes", 5, 1},
+    {"Encouracado", 4, 1},
+    {"Cruzador", 3, 1},
+    {"Submarino", 3, 1},
+    {"Contratorpedeiro", 2, 2}
+};
+int totalTiposNavios = sizeof(navios) / sizeof(navios[0]);
+
+// Protótipos
+void inicializarTabuleiro();
+void exibirTabuleiro();
+void exibirTabuleiroNavios(); // debug
+void posicionarTodosNavios();
+int verificarJogada(int linha, int coluna);
+int todosNaviosAfundados();
+
+// Função principal
+int main() {
+    int linha, coluna;
+    int jogadas = 0;
+
+    srand(time(NULL));
+    inicializarTabuleiro();
+    posicionarTodosNavios();
+
+    printf("==== BATALHA NAVAL ====\n");
+    printf("Afunde todos os navios inimigos para vencer!\n");
+
+    printf("\nNavios posicionados:\n");
+    for (int i = 0; i < totalTiposNavios; i++) {
+        printf("- %s (Tamanho: %d, Quantidade: %d)\n",
+               navios[i].nome, navios[i].tamanho, navios[i].quantidade);
+    }
+
+    // Jogo principal
+    while (!todosNaviosAfundados()) {
+        exibirTabuleiro();
+        printf("\nTotal de pecas de navios: %d\n", totalPecasNavios);
+        printf("Pecas atingidas: %d\n", naviosAfundados);
+
+        printf("\nDigite linha e coluna para atacar (0-9): ");
+        scanf("%d %d", &linha, &coluna);
+
+        if (linha < 0 || linha >= LINHAS || coluna < 0 || coluna >= COLUNAS) {
+            printf("Coordenadas invalidas. Tente novamente.\n");
+            continue;
+        }
+
+        if (tabuleiro[linha][coluna] == ACERTO || tabuleiro[linha][coluna] == ERRO) {
+            printf("Você já atacou essa posição. Tente outra.\n");
+            continue;
+        }
+
+        jogadas++;
+        if (verificarJogada(linha, coluna)) {
+            printf("Acertou!\n");
+            naviosAfundados++;
+        } else {
+            printf("Errou! Só água.\n");
+        }
+    }
+
+    // Fim do jogo
+    exibirTabuleiro();
+    printf("\nParabéns! Você venceu o jogo!\n");
+    printf("Total de jogadas: %d\n", jogadas);
+
+    return 0;
+}
+
+// Inicializa o tabuleiro com água
+void inicializarTabuleiro() {
+    for (int i = 0; i < LINHAS; i++) {
+        for (int j = 0; j < COLUNAS; j++) {
+            tabuleiro[i][j] = AGUA;
+        }
+    }
+}
+
+// Mostra o tabuleiro sem revelar navios
+void exibirTabuleiro() {
+    printf("\n  ");
+    for (int i = 0; i < COLUNAS; i++) {
+        printf("%d ", i);
+    }
+    printf("\n");
+
+    for (int i = 0; i < LINHAS; i++) {
+        printf("%d ", i);
+        for (int j = 0; j < COLUNAS; j++) {
+            if (tabuleiro[i][j] == NAVIO) {
+                printf("%c ", AGUA); // esconde navios
+            } else {
+                printf("%c ", tabuleiro[i][j]);
+            }
+        }
+        printf("\n");
+    }
+}
+
+// Mostra o tabuleiro completo (debug)
+void exibirTabuleiroNavios() {
+    printf("\nTabuleiro com navios (debug):\n  ");
+    for (int i = 0; i < COLUNAS; i++) {
+        printf("%d ", i);
+    }
+    printf("\n");
+
+    for (int i = 0; i < LINHAS; i++) {
+        printf("%d ", i);
+        for (int j = 0; j < COLUNAS; j++) {
+            printf("%c ", tabuleiro[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+// Posiciona todos os navios com base no array de estrutura
+void posicionarTodosNavios() {
+    for (int i = 0; i < totalTiposNavios; i++) {
+        for (int q = 0; q < navios[i].quantidade; q++) {
+            int posicionado = 0;
+            while (!posicionado) {
+                int direcao = rand() % 2; // 0 = horizontal, 1 = vertical
+                int linha, coluna;
+                int podePosicionar = 1;
+
+                if (direcao == 0) { // horizontal
+                    linha = rand() % LINHAS;
+                    coluna = rand() % (COLUNAS - navios[i].tamanho + 1);
+
+                    for (int j = 0; j < navios[i].tamanho; j++) {
+                        if (tabuleiro[linha][coluna + j] != AGUA) {
+                            podePosicionar = 0;
+                            break;
+                        }
+                    }
+
+                    if (podePosicionar) {
+                        for (int j = 0; j < navios[i].tamanho; j++) {
+                            tabuleiro[linha][coluna + j] = NAVIO;
+                        }
+                        posicionado = 1;
+                    }
+
+                } else { // vertical
+                    linha = rand() % (LINHAS - navios[i].tamanho + 1);
+                    coluna = rand() % COLUNAS;
+
+                    for (int j = 0; j < navios[i].tamanho; j++) {
+                        if (tabuleiro[linha + j][coluna] != AGUA) {
+                            podePosicionar = 0;
+                            break;
+                        }
+                    }
+
+                    if (podePosicionar) {
+                        for (int j = 0; j < navios[i].tamanho; j++) {
+                            tabuleiro[linha + j][coluna] = NAVIO;
+                        }
+                        posicionado = 1;
+                    }
+                }
+            }
+            totalPecasNavios += navios[i].tamanho;
+        }
+    }
+}
+
+// Verifica jogada do jogador
+int verificarJogada(int linha, int coluna) {
+    if (tabuleiro[linha][coluna] == NAVIO) {
+        tabuleiro[linha][coluna] = ACERTO;
+        return 1;
+    } else if (tabuleiro[linha][coluna] == AGUA) {
+        tabuleiro[linha][coluna] = ERRO;
+        return 0;
+    }
+    return 0;
+}
+
+// Verifica se todos os navios foram afundados
+int todosNaviosAfundados() {
+    for (int i = 0; i < LINHAS; i++) {
+        for (int j = 0; j < COLUNAS; j++) {
+            if (tabuleiro[i][j] == NAVIO) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
